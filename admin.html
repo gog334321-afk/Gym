@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Gym</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { background: #111; color: #fff; padding: 20px; }
+    .container { max-width: 1200px; margin: auto; }
+    h1 { margin-bottom: 20px; }
+    .section { background: #222; padding: 20px; margin-bottom: 30px; border-radius: 8px; }
+    h2 { margin-bottom: 15px; border-bottom: 2px solid #f4b400; padding-bottom: 5px; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; font-weight: bold; }
+    input, textarea { width: 100%; padding: 8px; border: none; border-radius: 4px; background: #333; color: #fff; }
+    input[type="file"] { background: none; }
+    button { background: #f4b400; color: #111; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-right: 5px; }
+    button.delete { background: #c0392b; color: #fff; }
+    .item-list { margin-top: 20px; }
+    .item { background: #2a2a2a; padding: 10px; margin-bottom: 10px; border-radius: 4px; display: flex; align-items: center; gap: 10px; }
+    .item img { width: 60px; height: 60px; object-fit: cover; border-radius: 4px; }
+    .item .info { flex: 1; }
+    .item button { padding: 5px 10px; }
+    .day-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+    .day-row label { width: 100px; }
+    .others-container { margin-top: 10px; }
+    .other-item { display: flex; gap: 5px; margin-bottom: 5px; }
+    .other-item input { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Gym Admin Panel</h1>
+    <p><a href="index.html" target="_blank" style="color:#f4b400;">View Public Site</a></p>
+
+    <!-- Gallery Management -->
+    <div class="section">
+      <h2>Gallery</h2>
+      <div class="form-group">
+        <label>Upload Image</label>
+        <input type="file" id="gallery-file" accept="image/*">
+        <input type="text" id="gallery-desc" placeholder="Description (optional)" style="margin-top:10px;">
+        <button id="add-gallery">Add to Gallery</button>
+      </div>
+      <div class="item-list" id="gallery-list"></div>
+    </div>
+
+    <!-- Services Management -->
+    <div class="section">
+      <h2>Services</h2>
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" id="service-title">
+        <label>Description</label>
+        <textarea id="service-desc" rows="2"></textarea>
+        <label>Image</label>
+        <input type="file" id="service-file" accept="image/*">
+        <button id="add-service">Add Service</button>
+      </div>
+      <div class="item-list" id="services-list"></div>
+    </div>
+
+    <!-- Updates Management -->
+    <div class="section">
+      <h2>Updates</h2>
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" id="update-title">
+        <label>Content</label>
+        <textarea id="update-content" rows="3"></textarea>
+        <button id="add-update">Add Update</button>
+      </div>
+      <div class="item-list" id="updates-list"></div>
+    </div>
+
+    <!-- Routine Management -->
+    <div class="section">
+      <h2>Opening Hours</h2>
+      <div id="routine-editor"></div>
+      <button id="save-routine">Save Routine</button>
+    </div>
+
+    <!-- Contacts Management -->
+    <div class="section">
+      <h2>Contacts</h2>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="contact-email">
+        <label>Phone</label>
+        <input type="text" id="contact-phone">
+      </div>
+      <h3>Additional Contacts</h3>
+      <div id="others-container" class="others-container"></div>
+      <button id="add-other">Add Another Contact</button>
+      <button id="save-contacts" style="margin-top:15px;">Save Contacts</button>
+    </div>
+  </div>
+
+  <script>
+    // Simple password protection
+    const password = prompt('Enter admin password:');
+    if (password !== 'gymadmin') {
+      document.body.innerHTML = '<h1 style="color:red; text-align:center;">Access Denied</h1>';
+      throw new Error('Wrong password');
+    }
+
+    // Helper: load/save localStorage
+    function getData(key) {
+      return JSON.parse(localStorage.getItem(key)) || [];
+    }
+    function saveData(key, data) {
+      localStorage.setItem(key, JSON.stringify(data));
+    }
+
+    // ---------- GALLERY ----------
+    const galleryList = document.getElementById('gallery-list');
+    function renderGallery() {
+      const images = getData('gym_gallery');
+      galleryList.innerHTML = images.map(img => `
+        <div class="item">
+          <img src="${img.data}" alt="">
+          <div class="info">${img.desc || ''}</div>
+          <button class="delete" data-id="${img.id}">Delete</button>
+        </div>
+      `).join('');
+      document.querySelectorAll('#gallery-list .delete').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.target.dataset.id;
+          let images = getData('gym_gallery');
+          images = images.filter(img => img.id != id);
+          saveData('gym_gallery', images);
+          renderGallery();
+        });
+      });
+    }
+
+    document.getElementById('add-gallery').addEventListener('click', () => {
+      const file = document.getElementById('gallery-file').files[0];
+      const desc = document.getElementById('gallery-desc').value;
+      if (!file) return alert('Select an image');
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const images = getData('gym_gallery');
+        images.push({ id: Date.now(), data: e.target.result, desc });
+        saveData('gym_gallery', images);
+        renderGallery();
+        document.getElementById('gallery-file').value = '';
+        document.getElementById('gallery-desc').value = '';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // ---------- SERVICES ----------
+    const servicesList = document.getElementById('services-list');
+    function renderServices() {
+      const services = getData('gym_services');
+      servicesList.innerHTML = services.map(s => `
+        <div class="item">
+          <img src="${s.image}" alt="">
+          <div class="info"><strong>${s.title}</strong><br>${s.description}</div>
+          <button class="delete" data-id="${s.id}">Delete</button>
+        </div>
+      `).join('');
+      document.querySelectorAll('#services-list .delete').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.target.dataset.id;
+          let services = getData('gym_services');
+          services = services.filter(s => s.id != id);
+          saveData('gym_services', services);
+          renderServices();
+        });
+      });
+    }
+
+    document.getElementById('add-service').addEventListener('click', () => {
+      const title = document.getElementById('service-title').value;
+      const desc = document.getElementById('service-desc').value;
+      const file = document.getElementById('service-file').files[0];
+      if (!title || !desc || !file) return alert('All fields required');
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const services = getData('gym_services');
+        services.push({ id: Date.now(), title, description: desc, image: e.target.result });
+        saveData('gym_services', services);
+        renderServices();
+        document.getElementById('service-title').value = '';
+        document.getElementById('service-desc').value = '';
+        document.getElementById('service-file').value = '';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // ---------- UPDATES ----------
+    const updatesList = document.getElementById('updates-list');
+    function renderUpdates() {
+      const updates = getData('gym_updates');
+      updatesList.innerHTML = updates.map(u => `
+        <div class="item">
+          <div class="info"><strong>${u.title}</strong> (${u.date || ''})<br>${u.content}</div>
+          <button class="delete" data-id="${u.id}">Delete</button>
+        </div>
+      `).join('');
+      document.querySelectorAll('#updates-list .delete').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.target.dataset.id;
+          let updates = getData('gym_updates');
+          updates = updates.filter(u => u.id != id);
+          saveData('gym_updates', updates);
+          renderUpdates();
+        });
+      });
+    }
+
+    document.getElementById('add-update').addEventListener('click', () => {
+      const title = document.getElementById('update-title').value;
+      const content = document.getElementById('update-content').value;
+      if (!title || !content) return alert('Title and content required');
+      const updates = getData('gym_updates');
+      updates.push({ id: Date.now(), title, content, date: new Date().toLocaleDateString() });
+      saveData('gym_updates', updates);
+      renderUpdates();
+      document.getElementById('update-title').value = '';
+      document.getElementById('update-content').value = '';
+    });
+
+    // ---------- ROUTINE ----------
+    const routineEditor = document.getElementById('routine-editor');
+    function renderRoutineEditor() {
+      let routine = getData('gym_routine');
+      if (!routine.length) { // default
+        routine = [
+          { day: 'Monday', open: '06:00', close: '22:00' },
+          { day: 'Tuesday', open: '06:00', close: '22:00' },
+          { day: 'Wednesday', open: '06:00', close: '22:00' },
+          { day: 'Thursday', open: '06:00', close: '22:00' },
+          { day: 'Friday', open: '06:00', close: '20:00' },
+          { day: 'Saturday', open: '08:00', close: '18:00' },
+          { day: 'Sunday', open: 'Closed', close: 'Closed' }
+        ];
+        saveData('gym_routine', routine);
+      }
+      routineEditor.innerHTML = routine.map((r, index) => `
+        <div class="day-row">
+          <label>${r.day}</label>
+          <input type="text" class="routine-open" data-index="${index}" value="${r.open}" placeholder="Open">
+          <input type="text" class="routine-close" data-index="${index}" value="${r.close}" placeholder="Close">
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('save-routine').addEventListener('click', () => {
+      const opens = document.querySelectorAll('.routine-open');
+      const closes = document.querySelectorAll('.routine-close');
+      let routine = getData('gym_routine');
+      opens.forEach((inp, idx) => { if (routine[idx]) routine[idx].open = inp.value; });
+      closes.forEach((inp, idx) => { if (routine[idx]) routine[idx].close = inp.value; });
+      saveData('gym_routine', routine);
+      alert('Routine saved');
+    });
+
+    // ---------- CONTACTS ----------
+    const contactsEmail = document.getElementById('contact-email');
+    const contactsPhone = document.getElementById('contact-phone');
+    const othersContainer = document.getElementById('others-container');
+
+    function renderContactsEditor() {
+      const contacts = getData('gym_contacts') || { email: '', phone: '', others: [] };
+      contactsEmail.value = contacts.email || '';
+      contactsPhone.value = contacts.phone || '';
+      othersContainer.innerHTML = contacts.others.map((o, idx) => `
+        <div class="other-item">
+          <input type="text" class="other-name" data-index="${idx}" value="${o.name}" placeholder="Name">
+          <input type="text" class="other-value" data-index="${idx}" value="${o.value}" placeholder="Value">
+          <button class="delete-other" data-index="${idx}">X</button>
+        </div>
+      `).join('');
+      document.querySelectorAll('.delete-other').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = e.target.dataset.index;
+          let contacts = getData('gym_contacts');
+          contacts.others.splice(idx, 1);
+          saveData('gym_contacts', contacts);
+          renderContactsEditor();
+        });
+      });
+    }
+
+    document.getElementById('add-other').addEventListener('click', () => {
+      let contacts = getData('gym_contacts') || { email: '', phone: '', others: [] };
+      if (!contacts.others) contacts.others = [];
+      contacts.others.push({ name: '', value: '' });
+      saveData('gym_contacts', contacts);
+      renderContactsEditor();
+    });
+
+    document.getElementById('save-contacts').addEventListener('click', () => {
+      const email = contactsEmail.value;
+      const phone = contactsPhone.value;
+      const others = [];
+      document.querySelectorAll('.other-item').forEach(item => {
+        const name = item.querySelector('.other-name').value;
+        const value = item.querySelector('.other-value').value;
+        if (name && value) others.push({ name, value });
+      });
+      const contacts = { email, phone, others };
+      saveData('gym_contacts', contacts);
+      alert('Contacts saved');
+    });
+
+    // Initial renders
+    renderGallery();
+    renderServices();
+    renderUpdates();
+    renderRoutineEditor();
+    renderContactsEditor();
+  </script>
+</body>
+</html>
