@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gym Website</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { background: #f4f4f4; }
+    header { background: #111; color: #fff; padding: 20px; text-align: center; }
+    section { max-width: 1200px; margin: 30px auto; padding: 20px; background: #fff; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    h2 { margin-bottom: 20px; border-bottom: 2px solid #333; padding-bottom: 10px; }
+    .gallery-grid, .services-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px,1fr)); gap: 15px; }
+    .gallery-item img, .service-item img { width: 100%; height: 200px; object-fit: cover; border-radius: 4px; }
+    .service-item { border: 1px solid #ddd; padding: 10px; border-radius: 4px; }
+    .update-item { background: #f9f9f9; padding: 15px; margin-bottom: 10px; border-left: 4px solid #111; }
+    .update-date { color: #666; font-size: 0.9em; }
+    .routine-table { width: 100%; border-collapse: collapse; }
+    .routine-table th, .routine-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    .routine-table th { background: #333; color: #fff; }
+    .contacts p { margin: 8px 0; }
+    footer { text-align: center; padding: 20px; color: #666; }
+  </style>
+</head>
+<body>
+  <header><h1>Fitness Gym</h1></header>
+
+  <!-- Gallery Section -->
+  <section id="gallery-section">
+    <h2>Gallery</h2>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </section>
+
+  <!-- Services Section -->
+  <section id="services-section">
+    <h2>Our Services</h2>
+    <div class="services-grid" id="services-grid"></div>
+  </section>
+
+  <!-- Updates Section -->
+  <section id="updates-section">
+    <h2>Latest Updates</h2>
+    <div id="updates-list"></div>
+  </section>
+
+  <!-- Routine Section -->
+  <section id="routine-section">
+    <h2>Opening Hours</h2>
+    <table class="routine-table" id="routine-table">
+      <thead><tr><th>Day</th><th>Open</th><th>Close</th></tr></thead>
+      <tbody id="routine-body"></tbody>
+    </table>
+  </section>
+
+  <!-- Contacts Section -->
+  <section id="contacts-section">
+    <h2>Contact Us</h2>
+    <div id="contacts-display"></div>
+  </section>
+
+  <footer>&copy; Fitness Gym</footer>
+
+  <script>
+    // Default data if localStorage is empty
+    const defaultData = {
+      gallery: [],
+      services: [],
+      updates: [],
+      routine: [
+        { day: 'Monday', open: '06:00', close: '22:00' },
+        { day: 'Tuesday', open: '06:00', close: '22:00' },
+        { day: 'Wednesday', open: '06:00', close: '22:00' },
+        { day: 'Thursday', open: '06:00', close: '22:00' },
+        { day: 'Friday', open: '06:00', close: '20:00' },
+        { day: 'Saturday', open: '08:00', close: '18:00' },
+        { day: 'Sunday', open: 'Closed', close: 'Closed' }
+      ],
+      contacts: {
+        email: 'info@gym.com',
+        phone: '+1 234 567 890',
+        others: [
+          { name: 'Instagram', value: '@fitnessgym' },
+          { name: 'Facebook', value: '/fitnessgym' }
+        ]
+      }
+    };
+
+    // Load data with defaults
+    function loadData(key) {
+      const stored = localStorage.getItem(key);
+      if (stored) return JSON.parse(stored);
+      // Set defaults if not present
+      if (key === 'gym_routine') localStorage.setItem(key, JSON.stringify(defaultData.routine));
+      else if (key === 'gym_contacts') localStorage.setItem(key, JSON.stringify(defaultData.contacts));
+      else localStorage.setItem(key, JSON.stringify(defaultData[key.replace('gym_','')] || []));
+      return JSON.parse(localStorage.getItem(key));
+    }
+
+    // Render all sections
+    function renderGallery() {
+      const images = loadData('gym_gallery');
+      const grid = document.getElementById('gallery-grid');
+      grid.innerHTML = images.map(img => `
+        <div class="gallery-item">
+          <img src="${img.data}" alt="${img.desc || 'Gallery image'}">
+          ${img.desc ? `<p>${img.desc}</p>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderServices() {
+      const services = loadData('gym_services');
+      const grid = document.getElementById('services-grid');
+      grid.innerHTML = services.map(s => `
+        <div class="service-item">
+          <img src="${s.image}" alt="${s.title}">
+          <h3>${s.title}</h3>
+          <p>${s.description}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderUpdates() {
+      const updates = loadData('gym_updates');
+      const list = document.getElementById('updates-list');
+      list.innerHTML = updates.map(u => `
+        <div class="update-item">
+          <h3>${u.title}</h3>
+          <p>${u.content}</p>
+          <div class="update-date">${u.date || new Date().toLocaleDateString()}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderRoutine() {
+      const routine = loadData('gym_routine');
+      const tbody = document.getElementById('routine-body');
+      tbody.innerHTML = routine.map(r => `
+        <tr><td>${r.day}</td><td>${r.open}</td><td>${r.close}</td></tr>
+      `).join('');
+    }
+
+    function renderContacts() {
+      const contacts = loadData('gym_contacts');
+      const div = document.getElementById('contacts-display');
+      let html = `<p><strong>Email:</strong> ${contacts.email}</p>
+                  <p><strong>Phone:</strong> ${contacts.phone}</p>`;
+      if (contacts.others && contacts.others.length) {
+        contacts.others.forEach(o => {
+          html += `<p><strong>${o.name}:</strong> ${o.value}</p>`;
+        });
+      }
+      div.innerHTML = html;
+    }
+
+    // Initial render
+    renderGallery();
+    renderServices();
+    renderUpdates();
+    renderRoutine();
+    renderContacts();
+  </script>
+</body>
+</html>
